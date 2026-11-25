@@ -11,13 +11,28 @@
 
 #include "PerfGenius.h"
 
-int perfRequest(uint32_t dur, [[maybe_unused]] const std::vector<ClientPerfRequestInfo>& requests,
-                [[maybe_unused]] unsigned long& outParam) {
+int perfRequest(uint32_t dur, const std::vector<ClientPerfRequestInfo>&, uint64_t& handle) {
     LOG(INFO) << __func__ << ": dur: " << dur;
+    handle = 0;
     return 0;
 }
 
-int perfRelease(unsigned long hdl) {
+int perfRelease(uint64_t hdl) {
     LOG(INFO) << __func__ << ": hdl: " << hdl;
     return 0;
 }
+
+#if !defined(__LP64__)
+// Older 32-bit clients use unsigned long. CMR's composer uses a 64-bit handle.
+int perfRequest(uint32_t dur, const std::vector<ClientPerfRequestInfo>& requests,
+                unsigned long& handle) {
+    uint64_t wideHandle;
+    int result = perfRequest(dur, requests, wideHandle);
+    handle = static_cast<unsigned long>(wideHandle);
+    return result;
+}
+
+int perfRelease(unsigned long handle) {
+    return perfRelease(static_cast<uint64_t>(handle));
+}
+#endif
