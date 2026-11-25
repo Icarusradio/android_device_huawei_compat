@@ -58,6 +58,14 @@
 
 namespace android::hardware::radio::implementation {
 
+static V1_0::RadioResponseInfo MakeResponseInfo(int32_t serial, V1_0::RadioError error) {
+    V1_0::RadioResponseInfo info = {};
+    info.type = V1_0::RadioResponseType::SOLICITED;
+    info.serial = serial;
+    info.error = error;
+    return info;
+}
+
 Radio::Radio(sp<V1_0::IRadio> realRadio) : mRealRadio(realRadio) {
     mSlotId = 1;
     LOG(WARNING) << "Slot = 1"; 
@@ -708,8 +716,10 @@ Return<void> Radio::setSignalStrengthReportingCriteria(int32_t serial, int32_t h
     MAYBE_WRAP_V1_2_CALL(setSignalStrengthReportingCriteria, serial, hysteresisMs, hysteresisDb,
                          thresholdsDbm, accessNetwork);
 
-    // TODO implement
-    return Void();
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
+    return response->setSignalStrengthReportingCriteriaResponse(
+            MakeResponseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
 }
 
 Return<void> Radio::setLinkCapacityReportingCriteria(
@@ -720,8 +730,10 @@ Return<void> Radio::setLinkCapacityReportingCriteria(
                          hysteresisUlKbps, thresholdsDownlinkKbps, thresholdsUplinkKbps,
                          accessNetwork);
 
-    // TODO implement
-    return Void();
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
+    return response->setLinkCapacityReportingCriteriaResponse(
+            MakeResponseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
 }
 
 Return<void> Radio::setupDataCall_1_2(int32_t serial, V1_2::AccessNetwork accessNetwork,
@@ -749,22 +761,28 @@ Return<void> Radio::setSystemSelectionChannels(
         const hidl_vec<V1_1::RadioAccessSpecifier>& specifiers) {
     MAYBE_WRAP_V1_3_CALL(setSystemSelectionChannels, serial, specifyChannels, specifiers);
 
-    // TODO implement
-    return Void();
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
+    return response->setSystemSelectionChannelsResponse(
+            MakeResponseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
 }
 
 Return<void> Radio::enableModem(int32_t serial, bool on) {
     MAYBE_WRAP_V1_3_CALL(enableModem, serial, on);
 
-    // TODO implement
-    return Void();
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
+    return response->enableModemResponse(
+            MakeResponseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
 }
 
 Return<void> Radio::getModemStackStatus(int32_t serial) {
     MAYBE_WRAP_V1_3_CALL(getModemStackStatus, serial);
 
-    // TODO implement
-    return Void();
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
+    return response->getModemStackStatusResponse(
+            MakeResponseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED), false);
 }
 
 hidl_string getProtocolStringFromInt(const V1_4::PdpProtocolType protocol){
@@ -860,8 +878,10 @@ Return<void> Radio::emergencyDial(int32_t serial, const V1_0::Dial& dialInfo,
     MAYBE_WRAP_V1_4_CALL(emergencyDial, serial, dialInfo, categories, urns, routing,
                          hasKnownUserIntentEmergency, isTesting);
 
-    // TODO implement
-    return Void();
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
+    return response->emergencyDialResponse(
+            MakeResponseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
 }
 
 Return<void> Radio::startNetworkScan_1_4(int32_t serial, const V1_2::NetworkScanRequest& request) {
