@@ -113,27 +113,43 @@ Return<void> RadioResponse::getSignalStrengthResponse(const V1_0::RadioResponseI
 }
 
 void Init1_2CellIdentity(const V1_0::CellIdentity& legacyCI, V1_2::CellIdentity& newCI) {
-    if(legacyCI.cellIdentityGsm.size() == 1){
-        newCI.cellIdentityGsm.resize(1);
-        newCI.cellIdentityGsm[0].base = legacyCI.cellIdentityGsm[0];
-    }
-    else if(legacyCI.cellIdentityCdma.size() == 1){
-        newCI.cellIdentityCdma.resize(1);
-        newCI.cellIdentityCdma[0].base = legacyCI.cellIdentityCdma[0];
-    }
-    else if(legacyCI.cellIdentityLte.size() == 1){
-        newCI.cellIdentityLte.resize(1);
-        newCI.cellIdentityLte[0].base = legacyCI.cellIdentityLte[0];
-        newCI.cellIdentityLte[0].bandwidth = INT_MAX;
-    }
-    else if(legacyCI.cellIdentityWcdma.size() == 1){
-        newCI.cellIdentityWcdma.resize(1);
-        newCI.cellIdentityWcdma[0].base = legacyCI.cellIdentityWcdma[0];
-    }
-    else if(legacyCI.cellIdentityTdscdma.size() == 1){
-        newCI.cellIdentityTdscdma.resize(1);
-        newCI.cellIdentityTdscdma[0].base = legacyCI.cellIdentityTdscdma[0];
-        newCI.cellIdentityTdscdma[0].uarfcn = INT_MAX;
+    newCI.cellInfoType = legacyCI.cellInfoType;
+
+    switch (legacyCI.cellInfoType) {
+        case V1_0::CellInfoType::GSM:
+            if (legacyCI.cellIdentityGsm.size() == 1) {
+                newCI.cellIdentityGsm.resize(1);
+                newCI.cellIdentityGsm[0].base = legacyCI.cellIdentityGsm[0];
+            }
+            break;
+        case V1_0::CellInfoType::CDMA:
+            if (legacyCI.cellIdentityCdma.size() == 1) {
+                newCI.cellIdentityCdma.resize(1);
+                newCI.cellIdentityCdma[0].base = legacyCI.cellIdentityCdma[0];
+            }
+            break;
+        case V1_0::CellInfoType::LTE:
+            if (legacyCI.cellIdentityLte.size() == 1) {
+                newCI.cellIdentityLte.resize(1);
+                newCI.cellIdentityLte[0].base = legacyCI.cellIdentityLte[0];
+                newCI.cellIdentityLte[0].bandwidth = INT_MAX;
+            }
+            break;
+        case V1_0::CellInfoType::WCDMA:
+            if (legacyCI.cellIdentityWcdma.size() == 1) {
+                newCI.cellIdentityWcdma.resize(1);
+                newCI.cellIdentityWcdma[0].base = legacyCI.cellIdentityWcdma[0];
+            }
+            break;
+        case V1_0::CellInfoType::TD_SCDMA:
+            if (legacyCI.cellIdentityTdscdma.size() == 1) {
+                newCI.cellIdentityTdscdma.resize(1);
+                newCI.cellIdentityTdscdma[0].base = legacyCI.cellIdentityTdscdma[0];
+                newCI.cellIdentityTdscdma[0].uarfcn = INT_MAX;
+            }
+            break;
+        case V1_0::CellInfoType::NONE:
+            break;
     }
 }
 
