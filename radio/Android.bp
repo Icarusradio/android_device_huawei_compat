@@ -42,10 +42,12 @@ cc_library_shared {
     name: "libcmr_radio",
     owner: "lineage",
     defaults: ["huawei_radio_compat_defaults"],
-    srcs: ["Registration.cpp"],
+    srcs: ["CmrSignal.cpp", "Registration.cpp"],
     cflags: ["-DCMR_C00_SIGNAL_FORMAT"],
+    header_libs: ["ril_headers"],
     compile_multilib: "64",
     ldflags: ["-Wl,-z,global"],
+    shared_libs: ["libdl", "liblog"],
     vendor: true,
     version_script: "Registration.map",
 }

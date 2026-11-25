@@ -1,6 +1,7 @@
 {
     global:
         cmr_register_radio_1_4;
+        _ZN5radio27currentHwSignalStrength_1_1Eiii9RIL_ErrnoPvm;
     local:
         *;
 };
