@@ -5,6 +5,14 @@
 //
 
 cc_library_shared {
+    name: "libhwbinder_shim",
+    srcs: ["libhwbinder_shim.cpp"],
+    compile_multilib: "64",
+    stl: "none",
+    vendor: true,
+}
+
+cc_library_shared {
     name: "libshim_log",
     srcs: ["libshim_log.cpp"],
     shared_libs: ["liblog"],
