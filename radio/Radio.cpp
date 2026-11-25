@@ -867,7 +867,8 @@ Return<void> Radio::setDataProfile_1_4(int32_t serial,
         WRAP_V1_0_CALL(setDataProfile, serial, hidl_vec(legacyProfiles), response->mDataRoaming.load());
     }
 
-    return Void();
+    return response->setDataProfileResponse(
+            MakeResponseInfo(serial, V1_0::RadioError::NONE));
 }
 
 Return<void> Radio::emergencyDial(int32_t serial, const V1_0::Dial& dialInfo,
