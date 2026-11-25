@@ -21,7 +21,7 @@
 /vendor/bin/hw/vendor\.huawei\.hardware\.dolby\.dms@1\.0-service           u:object_r:hal_audio_default_exec:s0
 /vendor/bin/hw/vendor\.huawei\.hardware\.fm@1\.0-service                   u:object_r:hal_fm_default_exec:s0
 /vendor/bin/hw/vendor\.huawei\.hardware\.gnss@1\.[02]-service              u:object_r:hal_gnss_default_exec:s0
-/vendor/bin/hw/vendor\.huawei\.hardware\.graphics\.displayeffect@1\.2-service u:object_r:hal_graphics_composer_default_exec:s0
+/vendor/bin/hw/vendor\.huawei\.hardware\.graphics\.displayeffect@1\.[02]-service u:object_r:hal_graphics_composer_default_exec:s0
 /vendor/bin/hw/vendor\.huawei\.hardware\.graphics\.mediacomm@2\.[01]-service u:object_r:hal_graphics_composer_default_exec:s0
 /vendor/bin/hw/vendor\.huawei\.hardware\.hisupl@1\.0-service               u:object_r:hal_hisupl_default_exec:s0
 /vendor/bin/hw/vendor\.huawei\.hardware\.hwdisplay@1\.0-service            u:object_r:hal_display_hwdisplay_exec:s0
