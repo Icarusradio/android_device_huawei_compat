@@ -1,0 +1,6 @@
+{
+    global:
+        cmr_register_radio_1_4;
+    local:
+        *;
+};

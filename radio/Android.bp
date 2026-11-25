@@ -4,19 +4,13 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
-cc_binary {
-    name: "android.hardware.radio@1.4-service.huawei",
-    owner: "lineage",
-    relative_install_path: "hw",
-    vendor: true,
-    init_rc: ["android.hardware.radio@1.4-service.huawei.rc"],
+cc_defaults {
+    name: "huawei_radio_compat_defaults",
     srcs: [
         "Radio.cpp",
         "RadioIndication.cpp",
         "RadioResponse.cpp",
-        "service.cpp",
         "Helpers.cpp",
-        "hidl-utils.cpp",
     ],
     shared_libs: [
         "libbase",
@@ -27,7 +21,30 @@ cc_binary {
         "android.hardware.radio@1.2",
         "android.hardware.radio@1.3",
         "android.hardware.radio@1.4",
-        "vendor.huawei.hardware.radio@2.0",
         "android.hidl.safe_union@1.0",
     ],
+}
+
+cc_binary {
+    name: "android.hardware.radio@1.4-service.huawei",
+    owner: "lineage",
+    defaults: ["huawei_radio_compat_defaults"],
+    relative_install_path: "hw",
+    vendor: true,
+    init_rc: ["android.hardware.radio@1.4-service.huawei.rc"],
+    srcs: [
+        "service.cpp",
+        "hidl-utils.cpp",
+    ],
+}
+
+cc_library_shared {
+    name: "libcmr_radio",
+    owner: "lineage",
+    defaults: ["huawei_radio_compat_defaults"],
+    srcs: ["Registration.cpp"],
+    compile_multilib: "64",
+    ldflags: ["-Wl,-z,global"],
+    vendor: true,
+    version_script: "Registration.map",
 }

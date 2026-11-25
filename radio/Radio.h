@@ -13,11 +13,6 @@
 #include "RadioIndication.h"
 #include "RadioResponse.h"
 
-#include <vendor/huawei/hardware/radio/2.0/IHuaweiRadio.h>
-#include "HuaweiRadioIndicationV2.h"
-#include "HuaweiRadioResponseV2.h"
-
-
 namespace android::hardware::radio::implementation {
 
 using ::android::sp;
@@ -27,12 +22,6 @@ using ::android::hardware::hidl_string;
 using ::android::hardware::hidl_vec;
 using ::android::hardware::Return;
 using ::android::hardware::Void;
-
-using vendor::huawei::hardware::radio::V2_0::IHuaweiRadio;
-using vendor::huawei::hardware::radio::V2_0::IHuaweiRadioIndicationV2;
-using vendor::huawei::hardware::radio::V2_0::IHuaweiRadioResponseV2;
-using vendor::huawei::hardware::radio::implementation::HuaweiRadioIndicationV2;
-using vendor::huawei::hardware::radio::implementation::HuaweiRadioResponseV2;
 
 struct Radio : public V1_4::IRadio {
   public:
