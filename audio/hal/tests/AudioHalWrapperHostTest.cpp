@@ -33,7 +33,7 @@ int verifyModuleSha256(const hw_module_t *module, const char *expectedHex);
 namespace {
 
 constexpr char kVerifiedProfileSha256[] =
-    "5c882f570fee9778167f3d5a2e2f704892ec426f15b50f345c546cbf42005724";
+    "449252ad497c660ba44398a698745d71d23e90727900150eaa3f7ecc2848a526";
 
 struct Fixture {
   hisi_audio_hw_device device{};

@@ -469,7 +469,7 @@ static int adev_open(const hw_module_t* module, const char* name, hw_device_t** 
 
 #if defined(HUAWEI_AUDIO_STREAM_COMPAT)
     rc = huawei::audio::verifyModuleSha256(
-            hisi_module, "5c882f570fee9778167f3d5a2e2f704892ec426f15b50f345c546cbf42005724");
+            hisi_module, "449252ad497c660ba44398a698745d71d23e90727900150eaa3f7ecc2848a526");
     if (rc < 0) {
         ALOGE("Refusing unsupported HiSilicon audio module profile (error %d)", rc);
         pthread_mutex_destroy(&adev->lock);
