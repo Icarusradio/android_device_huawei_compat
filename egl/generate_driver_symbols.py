@@ -16,11 +16,11 @@ ROOT = Path(__file__).resolve().parents[4]
 KNOWN = {
     "32": {
         "path": ROOT / "vendor/huawei/hi3660/proprietary/vendor/lib/egl/libGLES_mali.so",
-        "sha256": "5e0c306d56dde29851cea5aa78b7e9caad02c11d593a38c2a6681db3d0b41ed1",
+        "sha256": "151108d92d0be4100bf2c3db654c55ea85ae506cc0bcba16a543e5dc6a313734",
     },
     "64": {
         "path": ROOT / "vendor/huawei/hi3660/proprietary/vendor/lib64/egl/libGLES_mali.so",
-        "sha256": "5ecc6efd5e8df341e30b4d220fd5b294e2e17543fac7c22929b658253801824b",
+        "sha256": "c7a6d228188dfc4a22d7165f17f037198d645b9e702beab204818f02681abdde",
     },
 }
 NAME_RE = re.compile(r"^(?:egl|gl)[A-Z][A-Za-z0-9_]*$")
