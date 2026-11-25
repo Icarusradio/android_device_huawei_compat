@@ -263,8 +263,9 @@ struct Radio : public V1_4::IRadio {
   private:
     int mSlotId;
     sp<V1_0::IRadio> mRealRadio;
-    sp<RadioResponse> mRadioResponse = new RadioResponse();
-    sp<RadioIndication> mRadioIndication = new RadioIndication();
+    std::mutex mClientMutex;
+    sp<RadioResponse> mRadioResponse;
+    sp<RadioResponse> currentResponse();
     //sp<HuaweiRadioResponseV2> mHuaweiRadioResponse;
     //sp<HuaweiRadioIndicationV2> mHuaweiRadioIndication;
 

@@ -12,6 +12,7 @@ namespace android::hardware::radio::implementation {
 // Methods from ::android::hardware::radio::V1_0::IRadioIndication follow.
 Return<void> RadioIndication::radioStateChanged(V1_0::RadioIndicationType type,
                                                 V1_0::RadioState radioState) {
+    if (radioState == V1_0::RadioState::UNAVAILABLE) mResponse->cancelCardReads();
     return mRealRadioIndication->radioStateChanged(type, radioState);
 }
 
@@ -98,6 +99,7 @@ Return<void> RadioIndication::callRing(V1_0::RadioIndicationType type, bool isGs
 }
 
 Return<void> RadioIndication::simStatusChanged(V1_0::RadioIndicationType type) {
+    mResponse->cancelCardReads();
     return mRealRadioIndication->simStatusChanged(type);
 }
 
@@ -220,6 +222,7 @@ Return<void> RadioIndication::pcoData(V1_0::RadioIndicationType type,
 
 Return<void> RadioIndication::modemReset(V1_0::RadioIndicationType type,
                                          const hidl_string& reason) {
+    mResponse->cancelCardReads();
     return mRealRadioIndication->modemReset(type, reason);
 }
 

@@ -6,18 +6,98 @@
 
 #include "RadioResponse.h"
 #include "Helpers.h"
-#include<string>
+#include <android-base/logging.h>
+#include <string>
 
 namespace android::hardware::radio::implementation {
 
-// Methods from ::android::hardware::radio::V1_0::IRadioResponse follow.
+namespace {
+
+// RILJ assigns nonnegative serials. Use a separate sequence for our SIM_IOs,
+// including across client reconnects, so late replies cannot complete a new read.
+std::atomic<unsigned> nextCardRead{0};
+
+std::string decodeIccid(const hidl_string& hex) {
+    if (hex.size() != 20) return {};
+    std::string digits;
+    const char* bytes = hex.c_str();
+    for (size_t i = 0; i < hex.size(); i += 2) {
+        const char first = bytes[i + 1], second = bytes[i];
+        if (first < '0' || first > '9') return {};
+        digits.push_back(first);
+        if (i == 18 && (second == 'F' || second == 'f')) break;
+        if (second < '0' || second > '9') return {};
+        digits.push_back(second);
+    }
+    return digits;
+}
+
+}  // namespace
+
+RadioResponse::RadioResponse(const sp<V1_0::IRadio>& radio, const sp<V1_4::IRadioResponse>& client)
+    : mRadio(radio), mRealRadioResponse(client) {
+    mCardTasks.start(64);
+}
+
+Return<void> RadioResponse::finishCardRead(int32_t serial, const std::string& iccid) {
+    CardRead read;
+    {
+        std::lock_guard lock(mCardMutex);
+        auto it = mCardReads.find(serial);
+        if (it == mCardReads.end()) return Void();
+        read = std::move(it->second);
+        mCardReads.erase(it);
+    }
+    read.status.base.iccid = iccid;
+    return mRealRadioResponse->getIccCardStatusResponse_1_4(read.info, read.status);
+}
+
+void RadioResponse::cancelCardReads() {
+    std::map<int32_t, CardRead> pending;
+    {
+        std::lock_guard lock(mCardMutex);
+        pending.swap(mCardReads);
+    }
+    for (const auto& [serial, read] : pending) {
+        auto ret = mRealRadioResponse->getIccCardStatusResponse_1_4(read.info, read.status);
+        if (!ret.isOk()) LOG(WARNING) << "Radio client disconnected during card status update";
+    }
+}
+
 Return<void> RadioResponse::getIccCardStatusResponse(const V1_0::RadioResponseInfo& info,
                                                      const V1_0::CardStatus& cardStatus) {
-    V1_4::CardStatus newCS = {};
-    newCS.base.base = cardStatus;
-    newCS.base.physicalSlotId = -1;
-    newCS.base.iccid = hidl_string(" ");
-    return mRealRadioResponse->getIccCardStatusResponse_1_4(info, newCS);
+    V1_4::CardStatus status{};
+    status.base.base = cardStatus;
+    status.base.physicalSlotId = -1;
+    if (info.error != V1_0::RadioError::NONE || cardStatus.cardState != V1_0::CardState::PRESENT) {
+        cancelCardReads();
+        return mRealRadioResponse->getIccCardStatusResponse_1_4(info, status);
+    }
+
+    const int32_t serial = -1 - static_cast<int32_t>(nextCardRead.fetch_add(1) & INT32_MAX);
+    {
+        std::lock_guard lock(mCardMutex);
+        mCardReads.emplace(serial, CardRead{info, status});
+    }
+    // Stock libril holds its callback lock here. Submit the SIM read after
+    // returning to it. EF_ICCID is ten BCD octets under the master file.
+    auto self = sp<RadioResponse>::fromExisting(this);
+    if (mCardTasks.push([self, serial] {
+        {
+            std::lock_guard lock(self->mCardMutex);
+            if (!self->mCardReads.count(serial)) return;
+        }
+        auto radio = self->mRadio.promote();
+        V1_0::IccIo io{};
+        io.command = 0xB0;
+        io.fileId = 0x2FE2;
+        io.path = "3F00";
+        io.p3 = 10;
+        if (radio && radio->iccIOForApp(serial, io).isOk()) return;
+        auto ret = self->finishCardRead(serial, {});
+        if (!ret.isOk()) LOG(WARNING) << "Radio client disconnected during SIM I/O";
+    })) return Void();
+    return finishCardRead(serial, {});
 }
 
 Return<void> RadioResponse::supplyIccPinForAppResponse(const V1_0::RadioResponseInfo& info,
@@ -215,7 +295,16 @@ Return<void> RadioResponse::setupDataCallResponse(const V1_0::RadioResponseInfo&
 
 Return<void> RadioResponse::iccIOForAppResponse(const V1_0::RadioResponseInfo& info,
                                                 const V1_0::IccIoResult& iccIo) {
-    return mRealRadioResponse->iccIOForAppResponse(info, iccIo);
+    if (info.serial >= 0) return mRealRadioResponse->iccIOForAppResponse(info, iccIo);
+    if (info.type == V1_0::RadioResponseType::SOLICITED_ACK_EXP) {
+        auto radio = mRadio.promote();
+        if (radio && !radio->responseAcknowledgement().isOk()) {
+            LOG(WARNING) << "SIM I/O response acknowledgement failed";
+        }
+    }
+    const bool success = info.error == V1_0::RadioError::NONE &&
+            (iccIo.sw1 == 0x90 || iccIo.sw1 == 0x91 || iccIo.sw1 == 0x9e || iccIo.sw1 == 0x9f);
+    return finishCardRead(info.serial, success ? decodeIccid(iccIo.simResponse) : "");
 }
 
 Return<void> RadioResponse::sendUssdResponse(const V1_0::RadioResponseInfo& info) {
@@ -769,6 +858,7 @@ Return<void> RadioResponse::setSimCardPowerResponse(const V1_0::RadioResponseInf
 }
 
 Return<void> RadioResponse::acknowledgeRequest(int32_t serial) {
+    if (serial < 0) return Void();
     return mRealRadioResponse->acknowledgeRequest(serial);
 }
 

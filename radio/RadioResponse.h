@@ -9,6 +9,11 @@
 #include <android/hardware/radio/1.4/IRadioResponse.h>
 #include <hidl/MQDescriptor.h>
 #include <hidl/Status.h>
+#include <map>
+#include <mutex>
+#include <atomic>
+#include <android/hardware/radio/1.0/IRadio.h>
+#include <hidl/TaskRunner.h>
 
 namespace android::hardware::radio::implementation {
 
@@ -21,9 +26,24 @@ using ::android::hardware::Return;
 using ::android::hardware::Void;
 
 struct RadioResponse : public V1_4::IRadioResponse {
-    sp<V1_4::IRadioResponse> mRealRadioResponse;
-    V1_0::RadioTechnology mRat = V1_0::RadioTechnology::UNKNOWN;
-    bool mDataRoaming = false;
+    RadioResponse(const sp<V1_0::IRadio>& radio, const sp<V1_4::IRadioResponse>& client);
+    std::atomic<V1_0::RadioTechnology> mRat{V1_0::RadioTechnology::UNKNOWN};
+    std::atomic<bool> mDataRoaming{false};
+    void cancelCardReads();
+
+  private:
+    struct CardRead {
+        V1_0::RadioResponseInfo info;
+        V1_4::CardStatus status;
+    };
+    const wp<V1_0::IRadio> mRadio;
+    const sp<V1_4::IRadioResponse> mRealRadioResponse;
+    std::mutex mCardMutex;
+    std::map<int32_t, CardRead> mCardReads;
+    hardware::details::TaskRunner mCardTasks;
+    Return<void> finishCardRead(int32_t serial, const std::string& iccid);
+
+  public:
     // Methods from ::android::hardware::radio::V1_0::IRadioResponse follow.
     Return<void> getIccCardStatusResponse(const V1_0::RadioResponseInfo& info,
                                           const V1_0::CardStatus& cardStatus) override;

@@ -10,6 +10,7 @@
 #include "Helpers.h"
 #include <vector>
 #include <string>
+#include <utility>
 
 #include <android-base/logging.h>
 
@@ -70,25 +71,27 @@ Radio::Radio(sp<V1_0::IRadio> realRadio, int slotId) : mRealRadio(realRadio) {
 // Methods from ::android::hardware::radio::V1_0::IRadio follow.
 Return<void> Radio::setResponseFunctions(const sp<V1_0::IRadioResponse>& radioResponse,
                                          const sp<V1_0::IRadioIndication>& radioIndication) {
-                                         
-    LOG(ERROR) << "Huawei Radio HAL setResponseFunctions";
-                                         
-    mRadioResponse->mRealRadioResponse = V1_4::IRadioResponse::castFrom(radioResponse);
-    mRadioIndication->mRealRadioIndication = V1_4::IRadioIndication::castFrom(radioIndication);
+    auto response = V1_4::IRadioResponse::castFrom(radioResponse).withDefault(nullptr);
+    auto indication = V1_4::IRadioIndication::castFrom(radioIndication).withDefault(nullptr);
+    sp<RadioResponse> adapter;
+    sp<RadioIndication> events;
+    if (response && indication) {
+        adapter = sp<RadioResponse>::make(mRealRadio, response);
+        events = sp<RadioIndication>::make(indication, adapter);
+    }
+    sp<RadioResponse> previous;
+    {
+        std::lock_guard lock(mClientMutex);
+        previous = std::exchange(mRadioResponse, adapter);
+    }
+    if (previous) previous->cancelCardReads();
+    if (!adapter) return mRealRadio->setResponseFunctions(radioResponse, radioIndication);
+    return mRealRadio->setResponseFunctions(adapter, events);
+}
 
-    // We also need to do some funny for HuaweiRadio here.
-    /*
-    mHuaweiRadioResponse = new HuaweiRadioResponseV2(
-        V1_4::IRadioResponse::castFrom(radioResponse).withDefault(nullptr));
-    mHuaweiRadioIndication = new HuaweiRadioIndicationV2(
-        V1_4::IRadioIndication::castFrom(radioIndication).withDefault(nullptr));
- 
-    auto svc = IHuaweiRadio::getService("slot" + (mSlotId != 1 ? std::to_string(mSlotId) : ""));
-    svc->setResponseFunctionsHuawei(mHuaweiRadioResponse, mHuaweiRadioIndication);
-    */
-
-    // Finally, set up radio
-    WRAP_V1_0_CALL(setResponseFunctions, mRadioResponse, mRadioIndication);
+sp<RadioResponse> Radio::currentResponse() {
+    std::lock_guard lock(mClientMutex);
+    return mRadioResponse;
 }
 
 Return<void> Radio::getIccCardStatus(int32_t serial) {
@@ -807,11 +810,13 @@ Return<void> Radio::setupDataCall_1_4(int32_t serial, V1_4::AccessNetwork access
     MAYBE_WRAP_V1_4_CALL(setupDataCall_1_4, serial, accessNetwork, dataProfileInfo, roamingAllowed,
                          reason, addresses, dnses);
 
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
     MAYBE_WRAP_V1_2_CALL(setupDataCall_1_2, serial, (V1_2::AccessNetwork) accessNetwork, Get1_0DataProfileInfo(dataProfileInfo),
-                         dataProfileInfo.persistent, roamingAllowed, mRadioResponse->mDataRoaming, reason, addresses, dnses);
+                         dataProfileInfo.persistent, roamingAllowed, response->mDataRoaming.load(), reason, addresses, dnses);
 
-    WRAP_V1_0_CALL(setupDataCall, serial, mRadioResponse->mRat, Get1_0DataProfileInfo(dataProfileInfo),
-                         dataProfileInfo.persistent, roamingAllowed, mRadioResponse->mDataRoaming);
+    WRAP_V1_0_CALL(setupDataCall, serial, response->mRat.load(), Get1_0DataProfileInfo(dataProfileInfo),
+                         dataProfileInfo.persistent, roamingAllowed, response->mDataRoaming.load());
 }
 
 Return<void> Radio::setInitialAttachApn_1_4(int32_t serial,
@@ -820,8 +825,10 @@ Return<void> Radio::setInitialAttachApn_1_4(int32_t serial,
     LOG(WARNING) << "setInitialAttachApn_1_4"; 
     MAYBE_WRAP_V1_4_CALL(setInitialAttachApn_1_4, serial, dataProfileInfo);
 
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
     WRAP_V1_0_CALL(setInitialAttachApn, serial, Get1_0DataProfileInfo(dataProfileInfo),
-                         dataProfileInfo.persistent, mRadioResponse->mDataRoaming);
+                         dataProfileInfo.persistent, response->mDataRoaming.load());
 }
 
 Return<void> Radio::setDataProfile_1_4(int32_t serial,
@@ -830,14 +837,17 @@ Return<void> Radio::setDataProfile_1_4(int32_t serial,
     LOG(WARNING) << "setDataProfile_1_4"; 
     MAYBE_WRAP_V1_4_CALL(setDataProfile_1_4, serial, profiles);
 
+    auto response = currentResponse();
+    if (!response) return Status::fromExceptionCode(Status::Exception::EX_ILLEGAL_STATE);
     std::vector<V1_0::DataProfileInfo> legacyProfiles;
     for(const V1_4::DataProfileInfo &profile : profiles){
         if(profile.persistent)
             legacyProfiles.push_back(Get1_0DataProfileInfo(profile));
     }
 
-    if(legacyProfiles.size())
-        WRAP_V1_0_CALL(setDataProfile, serial, hidl_vec(legacyProfiles), mRadioResponse->mDataRoaming);
+    if (!legacyProfiles.empty()) {
+        WRAP_V1_0_CALL(setDataProfile, serial, hidl_vec(legacyProfiles), response->mDataRoaming.load());
+    }
 
     return Void();
 }

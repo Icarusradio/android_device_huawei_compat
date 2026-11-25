@@ -10,6 +10,8 @@
 #include <hidl/MQDescriptor.h>
 #include <hidl/Status.h>
 
+#include "RadioResponse.h"
+
 namespace android::hardware::radio::implementation {
 
 using ::android::sp;
@@ -21,7 +23,12 @@ using ::android::hardware::Return;
 using ::android::hardware::Void;
 
 struct RadioIndication : public V1_4::IRadioIndication {
-    sp<V1_4::IRadioIndication> mRealRadioIndication;
+    RadioIndication(const sp<V1_4::IRadioIndication>& client, const sp<RadioResponse>& response)
+        : mRealRadioIndication(client), mResponse(response) {}
+  private:
+    const sp<V1_4::IRadioIndication> mRealRadioIndication;
+    const sp<RadioResponse> mResponse;
+  public:
     // Methods from ::android::hardware::radio::V1_0::IRadioIndication follow.
     Return<void> radioStateChanged(V1_0::RadioIndicationType type,
                                    V1_0::RadioState radioState) override;
