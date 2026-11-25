@@ -43,6 +43,7 @@ cc_library_shared {
     owner: "lineage",
     defaults: ["huawei_radio_compat_defaults"],
     srcs: ["Registration.cpp"],
+    cflags: ["-DCMR_C00_SIGNAL_FORMAT"],
     compile_multilib: "64",
     ldflags: ["-Wl,-z,global"],
     vendor: true,

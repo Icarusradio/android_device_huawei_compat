@@ -9,6 +9,24 @@
 #include <vector>
 using namespace android::hardware::radio;
 
+#ifdef CMR_C00_SIGNAL_FORMAT
+namespace {
+void ConvertC00LteSignalStrength(V1_0::LteSignalStrength& lte) {
+    const int32_t rsrp = static_cast<int32_t>(lte.rsrp);
+    if (rsrp >= -140 && rsrp <= -44) {
+        const int32_t rsrq = static_cast<int32_t>(lte.rsrq);
+        lte.rsrp = static_cast<uint32_t>(-rsrp);
+        lte.rsrq = rsrq >= -34 && rsrq <= -3 ? static_cast<uint32_t>(-rsrq) : INT_MAX;
+        lte.rssnr = lte.rssnr >= -20 && lte.rssnr <= 30 ? lte.rssnr * 10 : INT_MAX;
+    } else if (rsrp < 44 || rsrp > 140) {
+        lte.rsrp = INT_MAX;
+        lte.rsrq = INT_MAX;
+        lte.rssnr = INT_MAX;
+    }
+}
+}  // namespace
+#endif
+
 V1_4::SignalStrength Create1_4SignalStrength(const V1_0::SignalStrength& sigStrength){
 
     V1_4::SignalStrength newSigStrength = {};
@@ -16,6 +34,9 @@ V1_4::SignalStrength Create1_4SignalStrength(const V1_0::SignalStrength& sigStre
     newSigStrength.cdma = sigStrength.cdma;
     newSigStrength.evdo = sigStrength.evdo;
     newSigStrength.lte = sigStrength.lte;
+#ifdef CMR_C00_SIGNAL_FORMAT
+    ConvertC00LteSignalStrength(newSigStrength.lte);
+#endif
 
     newSigStrength.tdscdma.signalStrength = INT_MAX;
     newSigStrength.tdscdma.bitErrorRate = INT_MAX;
