@@ -5,7 +5,7 @@
  */
 
 #include "Helpers.h"
-#include <regex>
+#include <sstream>
 #include <vector>
 using namespace android::hardware::radio;
 
@@ -163,13 +163,10 @@ hidl_vec<V1_4::CellInfo> Create1_4CellInfoList(const hidl_vec<V1_2::CellInfo>& c
 }
 
 hidl_vec<hidl_string> DelimitedStrToVec(std::string delimitedStr){
-    std::regex rgx("\\s+");
-    std::sregex_token_iterator iter(delimitedStr.begin(), delimitedStr.end(), rgx, -1);
-    std::sregex_token_iterator end;
-
     std::vector<hidl_string> tokens;
-    for ( ; iter != end; ++iter)
-        tokens.push_back(hidl_string(*iter));
+    std::istringstream stream(delimitedStr);
+    std::string token;
+    while (stream >> token) tokens.emplace_back(token);
 
     return hidl_vec(tokens);
 }
