@@ -172,6 +172,7 @@
 # BLOCK DEVICES & MOUNT POINTS
 ###########################################
 
+ifdef(`huawei_mediapadm5lte', `', `
 /dev/block/by-name/(cust|odm|preas|product|system|vendor)                  u:object_r:system_block_device:s0
 /dev/block/by-name/kernel                                                  u:object_r:boot_block_device:s0
 /dev/block/by-name/misc                                                    u:object_r:misc_block_device:s0
@@ -214,6 +215,7 @@
 /dev/block/platform/hi_mci\.0/by-name/vendor                               u:object_r:system_block_device:s0
 /dev/block/platform/hi_mci\.0/by-name/patch                                u:object_r:metadata_block_device:s0
 /dev/block/platform/hi_mci\.0/by-name/userdata                             u:object_r:userdata_block_device:s0
+')
 
 # Block devices (ufs)
 /dev/block/platform/ff3c0000\.ufs/by-name/cust                             u:object_r:system_block_device:s0
