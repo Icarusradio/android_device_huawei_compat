@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
+
+cc_library_static {
+    name: "lib_driver_cmd_hi1102",
+    srcs: ["driver_cmd_hi1102.c"],
+    header_libs: ["wpa_supplicant_headers"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-macro-redefined",
+    ],
+    soc_specific: true,
+}
