@@ -6,6 +6,9 @@
 
 #include "RadioIndication.h"
 #include "Helpers.h"
+#ifdef CMR_C00_SIGNAL_FORMAT
+#include "CmrSignal.h"
+#endif
 
 namespace android::hardware::radio::implementation {
 
@@ -49,6 +52,13 @@ Return<void> RadioIndication::nitzTimeReceived(V1_0::RadioIndicationType type,
 
 Return<void> RadioIndication::currentSignalStrength(V1_0::RadioIndicationType type,
                                                     const V1_0::SignalStrength& signalStrength) {
+#ifdef CMR_C00_SIGNAL_FORMAT
+    V1_4::SignalStrength converted;
+    if (mResponse != nullptr && ::radio::ConvertCmrWcdmaSignalStrength(
+            signalStrength, mResponse->mRat.load(), converted)) {
+        return mRealRadioIndication->currentSignalStrength_1_4(type, converted);
+    }
+#endif
     return mRealRadioIndication->currentSignalStrength_1_4(type, Create1_4SignalStrength(signalStrength));
 }
 

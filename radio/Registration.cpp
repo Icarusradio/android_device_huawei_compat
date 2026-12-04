@@ -18,6 +18,7 @@ extern "C" android::status_t cmr_register_radio_1_4(
 
     android::sp<IRadio> realRadio =
             android::sp<IRadio>::fromExisting(static_cast<IRadio*>(legacy));
-    android::sp<Radio> radio = android::sp<Radio>::make(realRadio);
+    android::sp<Radio> radio = android::sp<Radio>::make(
+            realRadio, serviceName == "slot1" ? 1 : 0);
     return radio->registerAsService(serviceName);
 }

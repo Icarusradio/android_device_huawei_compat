@@ -6,6 +6,9 @@
 
 #include "RadioResponse.h"
 #include "Helpers.h"
+#ifdef CMR_C00_SIGNAL_FORMAT
+#include "CmrSignal.h"
+#endif
 #include <android-base/logging.h>
 #include <string>
 
@@ -189,6 +192,12 @@ Return<void> RadioResponse::getLastCallFailCauseResponse(
 
 Return<void> RadioResponse::getSignalStrengthResponse(const V1_0::RadioResponseInfo& info,
                                                       const V1_0::SignalStrength& sigStrength) {
+#ifdef CMR_C00_SIGNAL_FORMAT
+    V1_4::SignalStrength converted;
+    if (::radio::ConvertCmrWcdmaSignalStrength(sigStrength, mRat.load(), converted)) {
+        return mRealRadioResponse->getSignalStrengthResponse_1_4(info, converted);
+    }
+#endif
     return mRealRadioResponse->getSignalStrengthResponse_1_4(info, Create1_4SignalStrength(sigStrength));
 }
 

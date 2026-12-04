@@ -8,6 +8,9 @@
 
 #include "Radio.h"
 #include "Helpers.h"
+#ifdef CMR_C00_SIGNAL_FORMAT
+#include "CmrSignal.h"
+#endif
 #include <vector>
 #include <string>
 #include <utility>
@@ -87,6 +90,11 @@ Return<void> Radio::setResponseFunctions(const sp<V1_0::IRadioResponse>& radioRe
         adapter = sp<RadioResponse>::make(mRealRadio, response);
         events = sp<RadioIndication>::make(indication, adapter);
     }
+#ifdef CMR_C00_SIGNAL_FORMAT
+    if (mSlotId == 1) {
+        ::radio::SetWcdmaSignalIndication(adapter ? indication : nullptr);
+    }
+#endif
     sp<RadioResponse> previous;
     {
         std::lock_guard lock(mClientMutex);
