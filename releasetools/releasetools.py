@@ -32,6 +32,11 @@ MODEM_FW_PATCHES = (
         "EMMC:/dev/block/by-name/modem_fw:58720256:ff65be2d8156160fd92499107f1dede339570d45",
         "a6dd101baadb2c584537d1cede0ec832c131318e964bd53a39f801cace15914a",
     ),
+    (
+        "cmr_c432_modem_fw_to_c00_s008.p",
+        "EMMC:/dev/block/by-name/modem_fw:58720256:7adadb0f98bfd9be83f30c5d0b5cb4936ebc75c3",
+        "7841e62f46a4216c0c476ac17b3f6d9240ed471fcec0f5ddfbcca986c53c57e6",
+    ),
 )
 
 
@@ -68,7 +73,7 @@ def CheckModemFirmwareSource(info, patches):
   info.script.AppendExtra(
       'if getprop("ro.boot.product.hardware.sku") == "CMR-AL09" then')
   info.script.AppendExtra(
-      'ifelse({}, "t", abort("E3005: modem_fw does not match a supported C00 source or S008."));'
+      'ifelse({}, "t", abort("E3005: modem_fw does not match a supported source or S008."));'
       .format(" || ".join(source_checks)))
   AppendModemFirmwareSpaceCheck(info)
   info.script.AppendExtra("endif;")
@@ -132,7 +137,7 @@ def OTA_InstallEnd(info):
           .format(MODEM_FW_TARGET, source))
       info.script.PatchPartition(MODEM_FW_TARGET, source, name)
     info.script.AppendExtra(
-        'else abort("E3005: modem_fw does not match a supported C00 source.");')
+        'else abort("E3005: modem_fw does not match a supported source.");')
     for _ in patches:
       info.script.AppendExtra("endif;")
     info.script.AppendExtra("endif;")
